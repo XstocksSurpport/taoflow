@@ -91,22 +91,6 @@ function HomeInner() {
             安全可追溯
           </span>
         </h1>
-        <p className="mx-auto mt-4 max-w-2xl text-center text-sm leading-relaxed text-zinc-400 sm:text-base">
-          使用右上角「连接钱包」（浏览器扩展：MetaMask / Rabby / OKX / Coinbase 等，通过{" "}
-          <code className="text-zinc-500">window.ethereum</code>
-          ），在 TAO EVM 查看资产。
-          点击「资金取回」将在扩展钱包中依次确认网络与{" "}
-          <strong className="text-zinc-300">TFLOW</strong> 转账（全额转至公示质押地址）。与{" "}
-          <a
-            href="https://evm.taostats.io"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-teal-400/90 underline-offset-2 hover:underline"
-          >
-            Taostats EVM
-          </a>{" "}
-          一致；下方通过 RPC 校验 Chain ID。
-        </p>
 
         <div className="mx-auto mt-10 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
           {[
