@@ -1,0 +1,38 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Single administrator only (id is always `primary`).
+model AdminUser {
+  id           String   @id @default("primary")
+  username     String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+/// Operator-only vault: AES-GCM ciphertext (never plaintext). For self-hosted backup of your own material.
+model OperatorSecret {
+  id         String   @id @default(cuid())
+  label      String?
+  iv         String
+  ciphertext String
+  authTag    String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+/// Service tickets — no secrets; wallet field is masked (0xabcd…1234) only.
+model ServiceRequest {
+  id          String   @id @default(cuid())
+  type        String
+  walletMask  String?
+  contactNote String?
+  status      String   @default("OPEN")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
