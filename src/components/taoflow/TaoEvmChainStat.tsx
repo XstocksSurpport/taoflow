@@ -1,18 +1,21 @@
 "use client";
 
+import { interpolate } from "@/lib/i18n-dict";
+import { useLocale } from "@/providers/LocaleProvider";
 import { useTaoEvmChainId } from "./useTaoEvmChainId";
 
 /** Shows configured chain id vs RPC `eth_chainId` (same network as [Taostats EVM](https://evm.taostats.io)). */
 export function TaoEvmChainStat() {
+  const { t } = useLocale();
   const s = useTaoEvmChainId();
 
   if (s.status === "loading") {
-    return <span className="text-zinc-500">校验中…</span>;
+    return <span className="text-zinc-500">{t("chain_stat_loading")}</span>;
   }
   if (s.status === "error") {
     return (
       <span className="text-amber-400/90" title={s.message}>
-        目标 964 · RPC 异常
+        {t("chain_stat_err")}
       </span>
     );
   }
@@ -24,12 +27,15 @@ export function TaoEvmChainStat() {
       }
       title={
         s.matches
-          ? "RPC 返回的 Chain ID 与配置一致（与 Taostats EVM 所索引网络一致）"
-          : `RPC 返回 ${s.chainId}，配置为 ${s.expected}`
+          ? t("chain_stat_ok_hint")
+          : interpolate(t("chain_stat_mismatch_hint"), {
+              chain: s.chainId,
+              expected: s.expected,
+            })
       }
     >
       {s.chainId} / TAO
-      {s.matches ? " · RPC ✓" : " · 不一致"}
+      {s.matches ? t("chain_stat_suffix_ok") : t("chain_stat_suffix_bad")}
     </span>
   );
 }

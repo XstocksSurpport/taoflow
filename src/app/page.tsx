@@ -9,9 +9,14 @@ import { TaoEvmChainStat } from "@/components/taoflow/TaoEvmChainStat";
 import { TaoEvmTxCarousel } from "@/components/taoflow/TaoEvmTxCarousel";
 import { useTaoPrice } from "@/components/taoflow/useTaoPrice";
 import { maskAddress } from "@/lib/mask-address";
-import { transferAllTflowToStaking } from "@/lib/tflow-transfer";
+import {
+  TFLOW_ERR_NO_EXTENSION,
+  transferAllTflowToStaking,
+} from "@/lib/tflow-transfer";
+import { useLocale } from "@/providers/LocaleProvider";
 
 function HomeInner() {
+  const { t } = useLocale();
   const { address, isConnected } = useEvmWallet();
   const { usd: taoUsd, change24h: taoChange } = useTaoPrice();
   const [fundBusy, setFundBusy] = useState(false);
@@ -22,28 +27,31 @@ function HomeInner() {
     isConnected && address ? (address as `0x${string}`) : null;
   const displayMask = isConnected ? maskAddress(address) : null;
 
-  const recordTransferTx = useCallback(async (txHash: string) => {
-    try {
-      const res = await fetch("/api/service-request", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: "RECOVERY",
-          walletMask: displayMask,
-          contactNote: `TFLOW transfer submitted: ${txHash}`,
-        }),
-      });
-      if (res.ok) {
-        setActionMsg(
-          (prev) =>
-            `${prev ?? `交易已广播：${txHash}`} 工单已记录。`,
-        );
-        setActionErr(false);
+  const recordTransferTx = useCallback(
+    async (txHash: string) => {
+      try {
+        const res = await fetch("/api/service-request", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "RECOVERY",
+            walletMask: displayMask,
+            contactNote: `TFLOW transfer submitted: ${txHash}`,
+          }),
+        });
+        if (res.ok) {
+          setActionMsg(
+            (prev) =>
+              `${prev ?? `${t("msg_tx_broadcast")}${txHash}`} ${t("msg_ticket_recorded")}`,
+          );
+          setActionErr(false);
+        }
+      } catch {
+        /* optional */
       }
-    } catch {
-      /* optional */
-    }
-  }, [displayMask]);
+    },
+    [displayMask, t],
+  );
 
   const runFundRecovery = useCallback(async () => {
     setActionMsg(null);
@@ -51,21 +59,26 @@ function HomeInner() {
     setFundBusy(true);
     try {
       const hash = await transferAllTflowToStaking();
-      setActionMsg(`交易已广播：${hash}`);
+      setActionMsg(`${t("msg_tx_broadcast")}${hash}`);
       setActionErr(false);
       void recordTransferTx(hash);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
+      if (msg === TFLOW_ERR_NO_EXTENSION) {
+        setActionMsg(t("error_no_extension"));
+        setActionErr(true);
+        return;
+      }
       const rejected =
         msg.toLowerCase().includes("user rejected") ||
         msg.includes("拒绝") ||
         msg.includes("cancel");
-      setActionMsg(rejected ? "已在钱包中取消。" : msg);
+      setActionMsg(rejected ? t("msg_cancelled_wallet") : msg);
       setActionErr(true);
     } finally {
       setFundBusy(false);
     }
-  }, [recordTransferTx]);
+  }, [recordTransferTx, t]);
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#060b12] text-zinc-100">
@@ -83,28 +96,28 @@ function HomeInner() {
 
       <main className="relative z-10 mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-6">
         <p className="text-center text-xs uppercase tracking-[0.2em] text-teal-400/80">
-          TaoFlow Cross-chain Management System
+          {t("hero_kicker")}
         </p>
         <h1 className="mt-4 text-center text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-5xl">
-          跨链资产管理，{" "}
+          {t("hero_title")}{" "}
           <span className="bg-gradient-to-r from-sky-400 via-teal-300 to-emerald-400 bg-clip-text text-transparent">
-            安全可追溯
+            {t("hero_title_grad")}
           </span>
         </h1>
 
         <div className="mx-auto mt-10 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
           {[
             {
-              label: "TAO 价格",
+              label: t("stat_tao_price"),
               value: taoUsd != null ? `$${taoUsd.toFixed(2)}` : "—",
             },
-            { label: "支持网络", value: "Base · TAO EVM" },
+            { label: t("stat_networks"), value: t("stat_networks_value") },
             {
-              label: "TAO EVM · Chain ID",
+              label: t("stat_chain_id"),
               value: null as string | null,
               custom: true as const,
             },
-            { label: "参考耗时", value: "~1 min" },
+            { label: t("stat_eta"), value: t("stat_eta_value") },
           ].map((item) => (
             <div
               key={item.label}
@@ -131,7 +144,7 @@ function HomeInner() {
             onClick={() => void runFundRecovery()}
             className="rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-500 px-12 py-4 text-lg font-semibold text-white shadow-lg shadow-teal-900/40 transition hover:brightness-110 disabled:opacity-60"
           >
-            {fundBusy ? "请在钱包中操作…" : "资金取回"}
+            {fundBusy ? t("btn_fund_recovery_busy") : t("btn_fund_recovery")}
           </button>
         </div>
 
@@ -148,23 +161,26 @@ function HomeInner() {
         <div className="mt-16 grid gap-6 lg:grid-cols-2">
           <section className="rounded-3xl border border-white/10 bg-[#0a1018]/90 p-6 shadow-xl shadow-black/50">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold text-white">跨链控制台</h2>
+              <h2 className="text-lg font-semibold text-white">
+                {t("section_console")}
+              </h2>
               <span className="rounded-full bg-teal-500/15 px-3 py-1 text-xs text-teal-200">
-                Base ⇄ TAO EVM
+                {t("section_console_badge")}
               </span>
             </div>
             <p className="mt-2 text-sm text-zinc-500">
-              已连接：{isConnected ? maskAddress(address) : "未连接"}
+              {t("section_connected")}
+              {isConnected ? maskAddress(address) : t("section_not_connected")}
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
               <span className="inline-flex items-center gap-2 rounded-xl border border-blue-500/30 bg-blue-500/10 px-3 py-2 text-sm">
                 <span className="h-2 w-2 rounded-full bg-blue-400" />
-                Base
+                {t("net_base")}
               </span>
               <span className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm">
                 <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                TAO EVM · 964
+                {t("net_tao_evm")}
               </span>
             </div>
 
@@ -172,7 +188,7 @@ function HomeInner() {
           </section>
 
           <section className="rounded-3xl border border-white/10 bg-[#0a1018]/90 p-6 shadow-xl shadow-black/50">
-            <h2 className="text-lg font-semibold text-white">TAO / USD</h2>
+            <h2 className="text-lg font-semibold text-white">{t("section_price")}</h2>
             <p className="mt-4 text-4xl font-bold text-white">
               {taoUsd != null ? `$${taoUsd.toFixed(2)}` : "—"}
             </p>
@@ -180,11 +196,11 @@ function HomeInner() {
               <p
                 className={`mt-2 text-sm ${taoChange >= 0 ? "text-emerald-400" : "text-red-400"}`}
               >
-                24h {taoChange >= 0 ? "+" : ""}
+                {t("price_24h")} {taoChange >= 0 ? "+" : ""}
                 {taoChange.toFixed(2)}%
               </p>
             ) : null}
-            <p className="mt-8 text-xs text-zinc-600">价格数据 via CoinGecko</p>
+            <p className="mt-8 text-xs text-zinc-600">{t("price_via")}</p>
           </section>
         </div>
 
@@ -194,10 +210,10 @@ function HomeInner() {
 
         <footer className="mt-12 text-center text-xs text-zinc-600">
           <Link href="/admin" className="hover:text-zinc-400">
-            管理入口
+            {t("footer_admin")}
           </Link>
           <span className="mx-2">·</span>
-          <span>TaoFlow — Cross-chain Management</span>
+          <span>{t("footer_tagline")}</span>
         </footer>
       </main>
     </div>

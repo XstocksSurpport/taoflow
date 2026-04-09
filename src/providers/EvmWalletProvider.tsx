@@ -12,6 +12,9 @@ import {
 import { BrowserProvider } from "ethers";
 import { getInjectedEthereum } from "@/lib/ethereum-injected";
 import { switchOrAddTaoEvm, TAO_EVM_CHAIN_ID } from "@/lib/tao-evm-network";
+import { useLocale } from "@/providers/LocaleProvider";
+
+export const EVM_ERR_NO_WALLET = "EVM_ERR_NO_WALLET";
 
 type Ctx = {
   address: string | null;
@@ -34,6 +37,7 @@ async function readNetwork(provider: BrowserProvider) {
 }
 
 export function EvmWalletProvider({ children }: { children: ReactNode }) {
+  const { t } = useLocale();
   const [provider, setProvider] = useState<BrowserProvider | null>(null);
   const [address, setAddress] = useState<string | null>(null);
   const [chainId, setChainId] = useState<number | null>(null);
@@ -92,7 +96,7 @@ export function EvmWalletProvider({ children }: { children: ReactNode }) {
     setError(null);
     const eth = getInjectedEthereum();
     if (!eth) {
-      setError("未检测到浏览器钱包。请安装 MetaMask、Rabby、OKX Wallet 等扩展。");
+      setError(t("wallet_no_extension"));
       return;
     }
     setIsConnecting(true);
@@ -112,7 +116,7 @@ export function EvmWalletProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsConnecting(false);
     }
-  }, []);
+  }, [t]);
 
   const disconnect = useCallback(() => {
     setAddress(null);
@@ -123,7 +127,7 @@ export function EvmWalletProvider({ children }: { children: ReactNode }) {
 
   const switchToTaoEvm = useCallback(async () => {
     const eth = getInjectedEthereum();
-    if (!eth) throw new Error("未检测到钱包");
+    if (!eth) throw new Error(EVM_ERR_NO_WALLET);
     await switchOrAddTaoEvm(eth);
     await refresh();
   }, [refresh]);

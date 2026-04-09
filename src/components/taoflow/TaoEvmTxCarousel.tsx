@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatEther } from "viem";
+import { useLocale } from "@/providers/LocaleProvider";
 
 const EXPLORER = "https://evm.taostats.io";
 
@@ -25,6 +26,7 @@ function shortHash(h: string) {
 }
 
 export function TaoEvmTxCarousel() {
+  const { locale, t } = useLocale();
   const [items, setItems] = useState<TxItem[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
@@ -37,7 +39,7 @@ export function TaoEvmTxCarousel() {
         const data = (await res.json()) as { items?: TxItem[]; error?: string };
         if (cancelled) return;
         if (!res.ok || data.error) {
-          setErr(data.error ?? "加载失败");
+          setErr(data.error ?? t("tx_load_fail"));
           return;
         }
         const list = Array.isArray(data.items) ? data.items : [];
@@ -45,7 +47,7 @@ export function TaoEvmTxCarousel() {
         setIndex((i) => (list.length === 0 ? 0 : i % list.length));
       } catch (e) {
         if (!cancelled) {
-          setErr(e instanceof Error ? e.message : "加载失败");
+          setErr(e instanceof Error ? e.message : t("tx_load_fail"));
         }
       }
     }
@@ -55,7 +57,7 @@ export function TaoEvmTxCarousel() {
       cancelled = true;
       clearInterval(id);
     };
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (items.length === 0) return;
@@ -68,7 +70,7 @@ export function TaoEvmTxCarousel() {
   if (err) {
     return (
       <div className="rounded-2xl border border-red-500/20 bg-red-500/5 px-4 py-3 text-center text-sm text-red-300/90">
-        TAO EVM 最新交易：{err}
+        {t("tx_latest_title")}: {err}
       </div>
     );
   }
@@ -76,7 +78,7 @@ export function TaoEvmTxCarousel() {
   if (items.length === 0) {
     return (
       <div className="rounded-2xl border border-white/10 bg-[#0a1018]/80 px-4 py-8 text-center text-sm text-zinc-500">
-        正在加载 Taostats EVM 最新交易…
+        {t("tx_loading")}
       </div>
     );
   }
@@ -92,26 +94,29 @@ export function TaoEvmTxCarousel() {
 
   const time =
     tx.timestamp != null
-      ? new Date(tx.timestamp).toLocaleString(undefined, {
-          month: "short",
-          day: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        })
+      ? new Date(tx.timestamp).toLocaleString(
+          locale === "zh" ? "zh-CN" : "en-US",
+          {
+            month: "short",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+          },
+        )
       : "—";
 
   const statusLabel =
     tx.status === "ok"
-      ? "成功"
+      ? t("tx_status_ok")
       : tx.status === "error"
-        ? "失败"
+        ? t("tx_status_fail")
         : tx.status ?? "";
 
   return (
     <div className="overflow-hidden rounded-2xl border border-teal-500/20 bg-[#0a1018]/90">
       <div className="flex items-center justify-between border-b border-white/5 px-4 py-2">
         <span className="text-xs font-medium uppercase tracking-wide text-teal-400/90">
-          TAO EVM 最新交易
+          {t("tx_latest_title")}
         </span>
         <div className="flex items-center gap-3">
           <span className="text-xs text-zinc-500">
@@ -123,7 +128,7 @@ export function TaoEvmTxCarousel() {
             rel="noopener noreferrer"
             className="text-xs text-zinc-500 hover:text-teal-300"
           >
-            Taostats EVM ↗
+            {t("tx_explorer_link")}
           </a>
         </div>
       </div>
@@ -141,18 +146,18 @@ export function TaoEvmTxCarousel() {
             <span className="text-xs text-zinc-500">{time}</span>
           </div>
           <p className="mt-2 text-sm text-zinc-400">
-            <span className="text-zinc-500">From</span>{" "}
+            <span className="text-zinc-500">{t("tx_from")}</span>{" "}
             <span className="font-mono text-zinc-300">
               {shortAddr(tx.from?.hash)}
             </span>
             <span className="mx-2 text-zinc-600">→</span>
-            <span className="text-zinc-500">To</span>{" "}
+            <span className="text-zinc-500">{t("tx_to")}</span>{" "}
             <span className="font-mono text-zinc-300">
               {shortAddr(tx.to?.hash ?? undefined)}
             </span>
           </p>
           <p className="mt-2 text-sm">
-            <span className="text-zinc-500">金额</span>{" "}
+            <span className="text-zinc-500">{t("tx_amount")}</span>{" "}
             <span className="font-medium text-emerald-300/90">
               {valueTao === "—"
                 ? "—"
